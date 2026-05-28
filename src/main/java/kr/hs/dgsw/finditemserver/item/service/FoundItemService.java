@@ -3,14 +3,17 @@ package kr.hs.dgsw.finditemserver.item.service;
 import kr.hs.dgsw.finditemserver.common.BusinessException;
 import kr.hs.dgsw.finditemserver.item.dto.FoundItemRequest;
 import kr.hs.dgsw.finditemserver.item.dto.FoundItemResponse;
+import kr.hs.dgsw.finditemserver.item.dto.SimilarLostItemResponse;
 import kr.hs.dgsw.finditemserver.item.entity.FoundItem;
 import kr.hs.dgsw.finditemserver.item.entity.ItemStatus;
 import kr.hs.dgsw.finditemserver.item.repository.FoundItemRepository;
+import kr.hs.dgsw.finditemserver.item.repository.LostItemRepository;
 import kr.hs.dgsw.finditemserver.user.entity.User;
 import kr.hs.dgsw.finditemserver.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -18,11 +21,23 @@ import java.util.List;
 public class FoundItemService {
 
     private final FoundItemRepository foundItemRepository;
+    private final LostItemRepository lostItemRepository;
     private final UserRepository userRepository;
+    private final ImageHashService imageHashService;
+    private final ImageStorageService imageStorageService;
 
-    public FoundItemService(FoundItemRepository foundItemRepository, UserRepository userRepository) {
+    public FoundItemService(
+            FoundItemRepository foundItemRepository,
+            LostItemRepository lostItemRepository,
+            UserRepository userRepository,
+            ImageHashService imageHashService,
+            ImageStorageService imageStorageService
+    ) {
         this.foundItemRepository = foundItemRepository;
+        this.lostItemRepository = lostItemRepository;
         this.userRepository = userRepository;
+        this.imageHashService = imageHashService;
+        this.imageStorageService = imageStorageService;
     }
 
     @Transactional
@@ -33,6 +48,25 @@ public class FoundItemService {
                 request.title(),
                 request.description(),
                 request.imageUrl(),
+                request.imageHash(),
+                request.foundLocation(),
+                request.storageLocation(),
+                request.foundAt()
+        ));
+        return FoundItemResponse.from(savedItem);
+    }
+
+    @Transactional
+    public FoundItemResponse createWithImage(Long userId, FoundItemRequest request, MultipartFile image) {
+        String imageHash = imageHashService.hash(image);
+        String imageUrl = imageStorageService.store(image);
+        User user = getUser(userId);
+        FoundItem savedItem = foundItemRepository.save(new FoundItem(
+                user,
+                request.title(),
+                request.description(),
+                imageUrl,
+                imageHash,
                 request.foundLocation(),
                 request.storageLocation(),
                 request.foundAt()
@@ -59,6 +93,20 @@ public class FoundItemService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<SimilarLostItemResponse> searchSimilarLostItems(MultipartFile image, int maxDistance) {
+        String queryHash = imageHashService.hash(image);
+        return lostItemRepository.findAllWithImageHash().stream()
+                .map(item -> new SimilarLostItemResponse(
+                        kr.hs.dgsw.finditemserver.item.dto.LostItemResponse.from(item),
+                        imageHashService.distance(queryHash, item.getImageHash())
+                ))
+                .filter(result -> result.distance() <= maxDistance)
+                .sorted(java.util.Comparator.comparingInt(SimilarLostItemResponse::distance))
+                .limit(10)
+                .toList();
+    }
+
     @Transactional
     public FoundItemResponse update(Long userId, Long id, FoundItemRequest request) {
         FoundItem item = getFoundItem(id);
@@ -67,6 +115,7 @@ public class FoundItemService {
                 request.title(),
                 request.description(),
                 request.imageUrl(),
+                request.imageHash(),
                 request.foundLocation(),
                 request.storageLocation(),
                 request.foundAt(),

@@ -12,6 +12,9 @@ public interface LostItemRepository extends JpaRepository<LostItem, Long> {
 
     List<LostItem> findByUserIdOrderByCreatedAtDesc(Long userId);
 
+    @Query("select l from LostItem l join fetch l.user where l.imageHash is not null")
+    List<LostItem> findAllWithImageHash();
+
     @Query("""
             select l from LostItem l
             join fetch l.user

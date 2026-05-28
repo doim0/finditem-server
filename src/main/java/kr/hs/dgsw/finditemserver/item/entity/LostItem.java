@@ -35,6 +35,9 @@ public class LostItem {
     @Column(length = 500)
     private String imageUrl;
 
+    @Column(length = 16)
+    private String imageHash;
+
     @Column(nullable = false, length = 150)
     private String lostLocation;
 
@@ -55,10 +58,15 @@ public class LostItem {
     }
 
     public LostItem(User user, String title, String description, String imageUrl, String lostLocation, LocalDate lostAt) {
+        this(user, title, description, imageUrl, null, lostLocation, lostAt);
+    }
+
+    public LostItem(User user, String title, String description, String imageUrl, String imageHash, String lostLocation, LocalDate lostAt) {
         this.user = user;
         this.title = title;
         this.description = description;
         this.imageUrl = imageUrl;
+        this.imageHash = imageHash;
         this.lostLocation = lostLocation;
         this.lostAt = lostAt;
         this.status = ItemStatus.OPEN;
@@ -67,9 +75,14 @@ public class LostItem {
     }
 
     public void update(String title, String description, String imageUrl, String lostLocation, LocalDate lostAt, ItemStatus status) {
+        update(title, description, imageUrl, imageHash, lostLocation, lostAt, status);
+    }
+
+    public void update(String title, String description, String imageUrl, String imageHash, String lostLocation, LocalDate lostAt, ItemStatus status) {
         this.title = title;
         this.description = description;
         this.imageUrl = imageUrl;
+        this.imageHash = imageHash;
         this.lostLocation = lostLocation;
         this.lostAt = lostAt;
         this.status = status;
@@ -94,6 +107,10 @@ public class LostItem {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getImageHash() {
+        return imageHash;
     }
 
     public String getLostLocation() {

@@ -35,6 +35,9 @@ public class FoundItem {
     @Column(length = 500)
     private String imageUrl;
 
+    @Column(length = 16)
+    private String imageHash;
+
     @Column(nullable = false, length = 150)
     private String foundLocation;
 
@@ -58,10 +61,15 @@ public class FoundItem {
     }
 
     public FoundItem(User user, String title, String description, String imageUrl, String foundLocation, String storageLocation, LocalDate foundAt) {
+        this(user, title, description, imageUrl, null, foundLocation, storageLocation, foundAt);
+    }
+
+    public FoundItem(User user, String title, String description, String imageUrl, String imageHash, String foundLocation, String storageLocation, LocalDate foundAt) {
         this.user = user;
         this.title = title;
         this.description = description;
         this.imageUrl = imageUrl;
+        this.imageHash = imageHash;
         this.foundLocation = foundLocation;
         this.storageLocation = storageLocation;
         this.foundAt = foundAt;
@@ -71,9 +79,14 @@ public class FoundItem {
     }
 
     public void update(String title, String description, String imageUrl, String foundLocation, String storageLocation, LocalDate foundAt, ItemStatus status) {
+        update(title, description, imageUrl, imageHash, foundLocation, storageLocation, foundAt, status);
+    }
+
+    public void update(String title, String description, String imageUrl, String imageHash, String foundLocation, String storageLocation, LocalDate foundAt, ItemStatus status) {
         this.title = title;
         this.description = description;
         this.imageUrl = imageUrl;
+        this.imageHash = imageHash;
         this.foundLocation = foundLocation;
         this.storageLocation = storageLocation;
         this.foundAt = foundAt;
@@ -99,6 +112,10 @@ public class FoundItem {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getImageHash() {
+        return imageHash;
     }
 
     public String getFoundLocation() {

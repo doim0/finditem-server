@@ -12,6 +12,9 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
 
     List<FoundItem> findByUserIdOrderByCreatedAtDesc(Long userId);
 
+    @Query("select f from FoundItem f join fetch f.user where f.imageHash is not null")
+    List<FoundItem> findAllWithImageHash();
+
     @Query("""
             select f from FoundItem f
             join fetch f.user

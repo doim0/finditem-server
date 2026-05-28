@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/signup", "/auth/login", "/auth/refresh", "/h2-console/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/lost-items/image-search", "/found-items/image-search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/lost-items/my", "/found-items/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/lost-items/**", "/found-items/**").permitAll()
                         .anyRequest().authenticated()

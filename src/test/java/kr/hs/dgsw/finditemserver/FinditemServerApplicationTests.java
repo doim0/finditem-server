@@ -5,9 +5,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -87,6 +95,55 @@ class FinditemServerApplicationTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void canCreateWithImageAndSearchSimilarImage() throws Exception {
+        String loginResponse = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "manager@finditem.com",
+                                  "password": "password123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = extractJsonString(loginResponse, "accessToken");
+
+        MockMultipartFile data = new MockMultipartFile(
+                "data",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                """
+                        {
+                          "title": "이미지 검색용 빨간 지갑",
+                          "description": "이미지 유사도 검색 테스트 데이터입니다.",
+                          "foundLocation": "도서관",
+                          "storageLocation": "교무실",
+                          "foundAt": "2026-05-28"
+                        }
+                        """.getBytes()
+        );
+        MockMultipartFile image = new MockMultipartFile("image", "wallet.png", "image/png", redImageBytes());
+
+        mockMvc.perform(multipart("/found-items/with-image")
+                        .file(data)
+                        .file(image)
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imageHash").isString())
+                .andExpect(jsonPath("$.imageUrl").isString());
+
+        MockMultipartFile queryImage = new MockMultipartFile("image", "query.png", "image/png", redImageBytes());
+        mockMvc.perform(multipart("/lost-items/image-search")
+                        .file(queryImage)
+                        .param("maxDistance", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].distance").value(0))
+                .andExpect(jsonPath("$[0].item.title").value("이미지 검색용 빨간 지갑"));
+    }
+
     private String extractJsonString(String json, String fieldName) {
         String prefix = "\"" + fieldName + "\":\"";
         int start = json.indexOf(prefix);
@@ -96,5 +153,17 @@ class FinditemServerApplicationTests {
         int valueStart = start + prefix.length();
         int valueEnd = json.indexOf('"', valueStart);
         return json.substring(valueStart, valueEnd);
+    }
+
+    private byte[] redImageBytes() throws Exception {
+        BufferedImage image = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.RED);
+        graphics.fillRect(0, 0, 32, 32);
+        graphics.dispose();
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", outputStream);
+        return outputStream.toByteArray();
     }
 }

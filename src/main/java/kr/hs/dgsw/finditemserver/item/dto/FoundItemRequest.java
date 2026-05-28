@@ -19,6 +19,9 @@ public record FoundItemRequest(
         @Size(max = 500, message = "이미지 URL은 500자 이하이어야 합니다.")
         String imageUrl,
 
+        @Size(min = 16, max = 16, message = "이미지 해시는 16자리이어야 합니다.")
+        String imageHash,
+
         @Size(max = 150, message = "위치는 150자 이하이어야 합니다.")
         @NotBlank(message = "습득 위치는 필수입니다.")
         String foundLocation,
