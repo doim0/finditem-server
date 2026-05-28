@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    image: 2601_finditem_server
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: default
