@@ -50,20 +50,27 @@ class FinditemServerApplicationTests {
 
         String accessToken = extractJsonString(loginResponse, "accessToken");
 
-        mockMvc.perform(post("/lost-items")
-                        .header("Authorization", "Bearer " + accessToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "테스트 분실물",
-                                  "description": "통합 테스트로 등록한 분실물입니다.",
-                                  "imageUrl": "https://example.com/test.jpg",
-                                  "lostLocation": "도서관",
-                                  "lostAt": "2026-05-28"
-                                }
-                                """))
+        MockMultipartFile data = new MockMultipartFile(
+                "data",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                """
+                        {
+                          "title": "테스트 분실물",
+                          "description": "통합 테스트로 등록한 분실물입니다.",
+                          "lostLocation": "도서관",
+                          "lostAt": "2026-05-28"
+                        }
+                        """.getBytes()
+        );
+
+        mockMvc.perform(multipart("/lost-items")
+                        .file(data)
+                        .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("테스트 분실물"))
+                .andExpect(jsonPath("$.imageUrl").doesNotExist())
+                .andExpect(jsonPath("$.imageHash").doesNotExist())
                 .andExpect(jsonPath("$.status").value("OPEN"));
     }
 
@@ -80,18 +87,23 @@ class FinditemServerApplicationTests {
 
     @Test
     void rejectsCreateWithoutAuthentication() throws Exception {
-        mockMvc.perform(post("/found-items")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "인증 없는 등록",
-                                  "description": "인증 없이 등록하면 실패해야 합니다.",
-                                  "imageUrl": "https://example.com/test.jpg",
-                                  "foundLocation": "본관",
-                                  "storageLocation": "교무실",
-                                  "foundAt": "2026-05-28"
-                                }
-                                """))
+        MockMultipartFile data = new MockMultipartFile(
+                "data",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                """
+                        {
+                          "title": "인증 없는 등록",
+                          "description": "인증 없이 등록하면 실패해야 합니다.",
+                          "foundLocation": "본관",
+                          "storageLocation": "교무실",
+                          "foundAt": "2026-05-28"
+                        }
+                        """.getBytes()
+        );
+
+        mockMvc.perform(multipart("/found-items")
+                        .file(data))
                 .andExpect(status().isForbidden());
     }
 
@@ -127,7 +139,7 @@ class FinditemServerApplicationTests {
         );
         MockMultipartFile image = new MockMultipartFile("image", "wallet.png", "image/png", redImageBytes());
 
-        mockMvc.perform(multipart("/found-items/with-image")
+        mockMvc.perform(multipart("/found-items")
                         .file(data)
                         .file(image)
                         .header("Authorization", "Bearer " + accessToken))

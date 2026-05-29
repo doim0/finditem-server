@@ -41,24 +41,14 @@ public class LostItemService {
     }
 
     @Transactional
-    public LostItemResponse create(Long userId, LostItemRequest request) {
-        User user = getUser(userId);
-        LostItem savedItem = lostItemRepository.save(new LostItem(
-                user,
-                request.title(),
-                request.description(),
-                request.imageUrl(),
-                request.imageHash(),
-                request.lostLocation(),
-                request.lostAt()
-        ));
-        return LostItemResponse.from(savedItem);
-    }
+    public LostItemResponse create(Long userId, LostItemRequest request, MultipartFile image) {
+        String imageHash = request.imageHash();
+        String imageUrl = request.imageUrl();
+        if (hasImage(image)) {
+            imageHash = imageHashService.hash(image);
+            imageUrl = imageStorageService.store(image);
+        }
 
-    @Transactional
-    public LostItemResponse createWithImage(Long userId, LostItemRequest request, MultipartFile image) {
-        String imageHash = imageHashService.hash(image);
-        String imageUrl = imageStorageService.store(image);
         User user = getUser(userId);
         LostItem savedItem = lostItemRepository.save(new LostItem(
                 user,
@@ -146,5 +136,9 @@ public class LostItemService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    private boolean hasImage(MultipartFile image) {
+        return image != null && !image.isEmpty();
     }
 }

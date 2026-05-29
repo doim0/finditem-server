@@ -41,25 +41,14 @@ public class FoundItemService {
     }
 
     @Transactional
-    public FoundItemResponse create(Long userId, FoundItemRequest request) {
-        User user = getUser(userId);
-        FoundItem savedItem = foundItemRepository.save(new FoundItem(
-                user,
-                request.title(),
-                request.description(),
-                request.imageUrl(),
-                request.imageHash(),
-                request.foundLocation(),
-                request.storageLocation(),
-                request.foundAt()
-        ));
-        return FoundItemResponse.from(savedItem);
-    }
+    public FoundItemResponse create(Long userId, FoundItemRequest request, MultipartFile image) {
+        String imageHash = request.imageHash();
+        String imageUrl = request.imageUrl();
+        if (hasImage(image)) {
+            imageHash = imageHashService.hash(image);
+            imageUrl = imageStorageService.store(image);
+        }
 
-    @Transactional
-    public FoundItemResponse createWithImage(Long userId, FoundItemRequest request, MultipartFile image) {
-        String imageHash = imageHashService.hash(image);
-        String imageUrl = imageStorageService.store(image);
         User user = getUser(userId);
         FoundItem savedItem = foundItemRepository.save(new FoundItem(
                 user,
@@ -149,5 +138,9 @@ public class FoundItemService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    private boolean hasImage(MultipartFile image) {
+        return image != null && !image.isEmpty();
     }
 }

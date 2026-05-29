@@ -38,7 +38,15 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/signup", "/auth/login", "/auth/refresh", "/h2-console/**").permitAll()
+                        .requestMatchers(
+                                "/auth/signup",
+                                "/auth/login",
+                                "/auth/refresh",
+                                "/h2-console/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/lost-items/image-search", "/found-items/image-search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/lost-items/my", "/found-items/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/lost-items/**", "/found-items/**").permitAll()

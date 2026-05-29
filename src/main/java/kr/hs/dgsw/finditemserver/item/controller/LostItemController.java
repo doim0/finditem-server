@@ -35,20 +35,14 @@ public class LostItemController {
         this.lostItemService = lostItemService;
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public LostItemResponse create(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody LostItemRequest request) {
-        return lostItemService.create(principal.getId(), request);
-    }
-
-    @PostMapping(value = "/with-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public LostItemResponse createWithImage(
+    public LostItemResponse create(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestPart("data") LostItemRequest request,
-            @RequestPart("image") MultipartFile image
+            @RequestPart(value = "image", required = false) MultipartFile image
     ) {
-        return lostItemService.createWithImage(principal.getId(), request, image);
+        return lostItemService.create(principal.getId(), request, image);
     }
 
     @PostMapping(value = "/image-search", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

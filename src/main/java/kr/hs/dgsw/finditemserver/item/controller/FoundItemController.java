@@ -35,20 +35,14 @@ public class FoundItemController {
         this.foundItemService = foundItemService;
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public FoundItemResponse create(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody FoundItemRequest request) {
-        return foundItemService.create(principal.getId(), request);
-    }
-
-    @PostMapping(value = "/with-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public FoundItemResponse createWithImage(
+    public FoundItemResponse create(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestPart("data") FoundItemRequest request,
-            @RequestPart("image") MultipartFile image
+            @RequestPart(value = "image", required = false) MultipartFile image
     ) {
-        return foundItemService.createWithImage(principal.getId(), request, image);
+        return foundItemService.create(principal.getId(), request, image);
     }
 
     @PostMapping(value = "/image-search", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
